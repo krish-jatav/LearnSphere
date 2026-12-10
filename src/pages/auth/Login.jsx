@@ -181,12 +181,12 @@ export default function Login() {
 
           <p className="mt-6 max-w-md text-base leading-8 text-slate-400">
             Organize your courses, practice your skills and understand your
-            progress — all in one place.
+            progress — all in one place
           </p>
         </div>
 
         <p className="relative text-sm text-slate-500">
-          Learn. Practice. Improve. Grow.
+          Learn. Practice. Improve. Grow
         </p>
       </section>
     </main>
