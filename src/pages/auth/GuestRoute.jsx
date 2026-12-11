@@ -1,12 +1,19 @@
-
 import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import { roleRoutes } from "../../routes/roleRoutes";
+import { useSelector } from "react-redux";
+
+const roleRoutes = {
+  student: "/student/dashboard",
+  instructor: "/instructor/dashboard",
+  institute_admin: "/institute/dashboard",
+  super_admin: "/superadmin/dashboard",
+};
 
 export default function GuestRoute() {
-  const { user } = useAuth();
+  const { isAuthenticated, user } = useSelector(
+    (state) => state.auth
+  );
 
-  if (user) {
+  if (isAuthenticated && user) {
     return (
       <Navigate
         to={roleRoutes[user.role] || "/login"}

@@ -243,7 +243,7 @@ export default function App() {
       </Route>
 
       {/* Super Admin protected routes */}
-      <Route element={<ProtectedRoute allowedRoles={["superadmin"]} />}>
+      <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
         <Route path="/superadmin" element={<SuperAdminLayout />}>
           <Route path="dashboard" element={<SuperAdminDashboard />} />
           <Route path="institutes" element={<SuperAdminInstitutes />} />

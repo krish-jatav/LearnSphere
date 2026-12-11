@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   BookOpen,
   UserRound,
@@ -11,39 +11,84 @@ import {
   Check,
 } from "lucide-react";
 
+import { useRegisterMutation } from "../../features/auth/authApi";
+
 export default function Register() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const initialType =
-    searchParams.get("type") === "institute" ? "institute" : "individual";
+  searchParams.get("type") === "institute" ? "institute" : "student";
 
   const [accountType, setAccountType] = useState(initialType);
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [registerUser, { isLoading }] = useRegisterMutation();
 
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    password: "",
-    instituteName: "",
-  });
+const [formData, setFormData] = useState({
+  fullName: "",
+  email: "",
+  password: "",
+  instituteName: "",
+  phone: "",
+  address: "",
+});
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       [e.target.name]: e.target.value,
-    });
+    }));
+
+    setError("");
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
 
-    console.log({
-      ...formData,
-      accountType,
-    });
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError("");
 
-    alert("Registration UI is ready. Backend integration is pending.");
-  };
+  const nameParts = formData.fullName.trim().split(/\s+/);
+  const firstName = nameParts[0] || "";
+  const lastName = nameParts.slice(1).join(" ");
+
+  if (!firstName || !lastName) {
+    setError("Please enter your first and last name.");
+    return;
+  }
+
+  if (accountType === "institute" && !formData.instituteName.trim()) {
+    setError("Please enter your institute name.");
+    return;
+  }
+
+  try {
+   const payload = {
+  firstName,
+  lastName,
+  email: formData.email.trim().toLowerCase(),
+  password: formData.password,
+  accountType,
+  ...(accountType === "institute" && {
+    instituteName: formData.instituteName.trim(),
+    phone: formData.phone.trim(),
+    address: formData.address.trim(),
+  }),
+};
+
+    const response = await registerUser(payload).unwrap();
+
+    alert(response.message || "Registration successful!");
+
+    navigate("/login", { replace: true });
+  } catch (err) {
+    setError(
+      err?.data?.message ||
+        "Registration failed. Please try again."
+    );
+  }
+};
+
 
   return (
     <main className="grid min-h-screen bg-white lg:grid-cols-2">
@@ -77,7 +122,10 @@ export default function Register() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setAccountType("individual")}
+                onClick={() => {
+                  setAccountType("individual");
+                  setError("");
+                }}
                 className={`rounded-xl border p-4 text-left transition ${
                   accountType === "individual"
                     ? "border-slate-900 bg-slate-50"
@@ -95,7 +143,10 @@ export default function Register() {
 
               <button
                 type="button"
-                onClick={() => setAccountType("institute")}
+                onClick={() => {
+                  setAccountType("institute");
+                  setError("");
+                }}
                 className={`rounded-xl border p-4 text-left transition ${
                   accountType === "institute"
                     ? "border-slate-900 bg-slate-50"
@@ -144,6 +195,36 @@ export default function Register() {
                   placeholder="Enter institute name"
                   className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none focus:border-slate-900"
                 />
+
+                <div>
+  <label className="mb-2 block text-sm font-medium text-slate-700">
+    Phone number
+  </label>
+  <input
+    type="tel"
+    name="phone"
+    value={formData.phone}
+    onChange={handleChange}
+    required
+    placeholder="Enter phone number"
+    className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none focus:border-slate-900"
+  />
+</div>
+
+<div>
+  <label className="mb-2 block text-sm font-medium text-slate-700">
+    Institute address
+  </label>
+  <textarea
+    name="address"
+    value={formData.address}
+    onChange={handleChange}
+    required
+    placeholder="Enter institute address"
+    rows={3}
+    className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none focus:border-slate-900"
+  />
+</div>
               </div>
             )}
 
@@ -190,13 +271,25 @@ export default function Register() {
               </div>
             </div>
 
-            <button
-              type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-700"
-            >
-              Create account
-              <ArrowRight size={17} />
-            </button>
+            {error && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                {error}
+              </div>
+            )}
+
+        <button
+  type="submit"
+  disabled={isLoading}
+  className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+>
+  {isLoading
+    ? "Creating account..."
+    : accountType === "institute"
+      ? "Register Institute"
+      : "Create account"}
+
+  {!isLoading && <ArrowRight size={17} />}
+</button>
           </form>
 
           <p className="mt-7 text-center text-sm text-slate-500">
@@ -242,7 +335,10 @@ export default function Register() {
               "Learning activities and assessments",
               "Progress tracking and reports",
             ].map((item) => (
-              <div key={item} className="flex items-center gap-3 text-sm text-slate-300">
+              <div
+                key={item}
+                className="flex items-center gap-3 text-sm text-slate-300"
+              >
                 <Check size={17} className="text-blue-300" />
                 {item}
               </div>

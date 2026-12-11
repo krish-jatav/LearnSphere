@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
 import {
   BookOpen,
   Eye,
@@ -9,39 +10,58 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import { useAuth } from "../../context/AuthContext";
-import { roleRoutes } from "../../routes/roleRoutes";
+import { useLoginMutation } from "../../features/auth/authApi";
+import { setCredentials } from "../../features/auth/authSlice";
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const [loginUser, { isLoading }] = useLoginMutation();
+
+  const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const roleRoutes = {
+    student: "/student/dashboard",
+    instructor: "/instructor/dashboard",
+    institute_admin: "/institute/dashboard",
+    super_admin: "/superadmin/dashboard",
+  };
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
-    setLoading(true);
 
-    const result = login(email, password);
+    try {
+      const response = await loginUser({
+        email: email.trim().toLowerCase(),
+        password,
+      }).unwrap();
 
-    if (!result.success) {
-      setError(result.message);
-      setLoading(false);
-      return;
-    }
+      // Save authenticated user and JWT in Redux
+      dispatch(
+        setCredentials({
+          user: response.user,
+          token: response.token,
+        })
+      );
 
-    const dashboard = roleRoutes[result.user.role];
+      // Navigate according to user role
+      const dashboard = roleRoutes[response.user.role];
 
-    if (dashboard) {
+      if (!dashboard) {
+        setError("Dashboard not found for this account.");
+        return;
+      }
+
       navigate(dashboard, { replace: true });
-    } else {
-      setError("Dashboard not found for this account.");
-      setLoading(false);
+    } catch (error) {
+      setError(
+        error?.data?.message || "Unable to login. Please try again."
+      );
     }
   };
 
@@ -135,11 +155,11 @@ export default function Login() {
             {/* Submit */}
             <button
               type="submit"
-              disabled={loading}
+              disabled={isLoading}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? "Signing in..." : "Sign in"}
-              {!loading && <ArrowRight size={17} />}
+              {isLoading ? "Signing in..." : "Sign in"}
+              {!isLoading && <ArrowRight size={17} />}
             </button>
           </form>
 
